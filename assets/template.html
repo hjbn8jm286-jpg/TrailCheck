@@ -1,0 +1,309 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data:">
+<title>轨迹核对</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f4;color:#153837;font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:590px;margin:auto;padding:22px 20px}
+header,.line,footer{display:flex;align-items:center;justify-content:space-between}
+header div{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:720}
+small,footer{color:#516f69;font-size:12px}svg{width:32px;height:32px}
+#hero{margin-top:20px;background:#103c39;color:#fff;border-radius:20px;overflow:hidden;position:relative;padding:20px 22px}
+#hero svg{width:162px;height:105px;position:absolute;right:-4px;top:10px;opacity:.67;pointer-events:none}
+#name{color:#a6dddd;font-size:13px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:76%;position:relative}
+#km{font-size:44px;line-height:1.5;letter-spacing:-1.7px;font-weight:650;margin-right:8px;position:relative}
+.stats{display:grid;grid-template-columns:1.1fr 1fr .8fr;border-top:1px solid #ffffff32;padding-top:16px;margin-top:8px}
+.stats div:last-child{text-align:right}.stats span{color:#b4d4cd;font-size:12px;display:block}.stats b{display:block;font-size:18px;margin-top:2px;font-weight:580}
+button{font:inherit;font-weight:650;border:0;border-radius:13px;color:#fff;background:#087965;padding:14px;width:100%;margin-top:16px}
+button:disabled{opacity:.5}button:active{opacity:.8}#again{background:none;color:#06705e;font-size:13px;margin:0;padding:8px 0 8px 16px;width:auto}
+#message{margin:10px 2px 0;color:#516f69;font-size:13px;overflow-wrap:anywhere}
+#report{background:white;border-radius:18px;border:1px solid #dae7e1;padding:14px 17px 15px;margin-top:20px}
+h2{margin:0;font-size:16px}.line span{color:#076853;font-size:12px;font-weight:600}
+table{border-collapse:collapse;text-align:right;width:100%;font-size:14px;margin-top:12px}th,td{padding:9px 0;border-bottom:1px solid #e7eeea}th{color:#607b74;font-size:12px;font-weight:450}td:first-child,th:first-child{text-align:left}
+#result{color:#076853;font-size:13px;margin:13px 0 0}
+footer{margin:8px 2px 0}#result.err,#message.err{color:#a04025}
+#filter{background:#fff;border:1px solid #d6e6dd;border-radius:18px;margin-top:16px;padding:15px 17px}
+#filter p{font-size:13px;color:#516f69;margin:6px 0 12px}
+#toggle{display:block;text-align:center;border:1px solid #acd8c7;border-radius:12px;padding:10px 5px;color:#076853;font-weight:650;background:#edfaf5;font-size:15px}
+#toggle[aria-disabled=true]{color:#697b74;background:#f3f6f4;border-color:#d6e6dd}
+a{text-decoration:none;color:#076853}#dnsState{padding:3px 10px;border-radius:12px;background:#f0f4f3;color:#546462}
+#dnsState.on{color:#076853;background:#d6fae6}#counts{font-size:13px;margin:8px 0 0;color:#305851}
+#filter small{display:block;margin-top:10px}#filter a:active{opacity:.65}
+nav{display:flex;margin:20px 0 14px;background:#e2ebe7;padding:4px;border-radius:14px;gap:4px}
+nav button{background:none;color:#536e69;font-size:14px;margin:0;padding:9px 0;border-radius:11px}
+nav button.selected{background:#fff;color:#075e51;box-shadow:0 1px 4px #12392f15}
+[hidden]{display:none!important}
+#meter{padding:18px 20px;background:#103c39;border-radius:20px;color:white}
+#meter .line span{color:#b2dbd3;font-size:13px}
+#meter .line #recState{color:#90f4c3}
+#runKm{font-size:47px;font-weight:650;letter-spacing:-1.7px;margin-right:10px}
+#trace{display:block;width:100%;height:142px;background:radial-gradient(#94d7c52b 1px,transparent 1.2px) center/16px 16px;border-radius:12px}
+#meter .stats{margin-top:13px}
+#go{display:flex;align-items:center;justify-content:center;gap:10px;padding:14px;color:#fff;background:#087965;border-radius:14px;font-size:16px;font-weight:620;margin-top:8px}
+#go:before{content:'';border-style:solid;border-width:7px 0 7px 11px;border-color:transparent transparent transparent white}
+#go.end{background:#984935}
+#go.end:before{border:0;background:white;width:12px;height:12px;border-radius:2px}
+#runHint{font-size:13px;color:#506b64;margin:13px 1px 9px}
+#records{padding:16px;background:#fff;border:1px solid #d6e6dd;border-radius:17px;margin-top:18px}
+#links{font-size:13px;color:#61766e;margin-top:8px;max-height:230px;overflow-y:auto}
+#links div{display:flex;align-items:center;gap:8px;border-top:1px solid #eaf0ed}
+#links a{padding:12px 0}
+#links a:first-child{flex:1}
+#links a:last-child{color:#965044}
+#trackNote{font-size:12px;text-align:center;color:#5b756f;margin:14px 0}
+nav button{font-size:clamp(12px,3.4vw,14px);white-space:nowrap}
+#demo .board{background:#312b46;border-radius:20px;padding:22px;color:#f6f3ff}
+.board .line span{font-size:14px;color:#e4d9ff}
+#demoBadge{background:#fce0a6;color:#493116;padding:3px 10px;border-radius:14px;font-size:12px}
+#demoDisplay{margin:24px 0 14px;display:flex;align-items:baseline;gap:10px}
+#demoKm{font-size:clamp(36px,12vw,58px);font-weight:650;letter-spacing:-1px}
+#demo progress{display:block;width:100%;border:0;background:#5b5471;border-radius:6px;height:9px;overflow:hidden;margin-bottom:12px}
+#demo progress::-webkit-progress-bar{background:#5b5471}
+#demo progress::-webkit-progress-value{background:#f8cf7a;border-radius:6px}
+#demo .sub span{font-size:13px;font-weight:400}
+.demoForm{background:#fff;border-radius:17px;border:1px solid #dae7e1;padding:17px;margin-top:14px}
+.demoForm input,.demoForm select{border:1px solid #c5d3d1;background:#f5f9f7;color:#153837;padding:9px 12px;width:43%;font:inherit;border-radius:10px}
+.demoForm label{font-size:14px;font-weight:600}
+#demo .choices{display:flex;gap:7px;margin:12px 0 17px}
+#demo .choices button{margin:0;padding:9px 0;border-radius:10px;font-size:14px;background:#f1f0f8;color:#504378}
+#demo .choices button[aria-pressed=true]{color:#fff;background:#62548c}
+#demoButtons{display:flex;gap:10px}
+#demoButtons button{padding:14px 4px;background:#514478}
+#demoButtons #demoNow{color:#514478;background:#e8e4f3}
+#demoReset{font-size:14px;background:transparent;color:#514478;padding:10px;margin-top:2px}
+#demoNote{margin:10px 0 0;font-size:13px;line-height:1.6;color:#5b6667}
+#demoError{font-size:13px;color:#a04025}
+#demoError:empty{display:none}
+</style></head>
+<body><main>
+<header><div><svg viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#103c39"/><path d="M6 24L13 11 19 21 23 15 30 24" stroke="#82e3bd" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>轨迹核对</div><small>GPS · 本地记录</small></header>
+<nav aria-label="功能">
+<button class="selected" data-page="outdoor">户外记录</button>
+<button data-page="demo">里程演示</button>
+<button data-page="analysis">GPX 分析</button>
+<button data-page="filter">广告过滤</button>
+</nav>
+<section id="outdoor">
+<div id="meter">
+<div class="line"><span id="runTitle">本次距离</span><span id="recState">准备就绪</span></div>
+<div><strong id="runKm">0.000</strong>公里</div>
+<svg id="trace" viewBox="0 0 306 142" role="img" aria-label="本机轨迹示意图">
+<g id="noRoute" fill="none" stroke="#89d5bd"><circle cx="153" cy="49" r="15"/><circle cx="153" cy="49" r="5" fill="#89d5bd"/><path d="M153 28v10m0 22v10M132 49h10m22 0h10"/>
+<text id="guide" x="153" y="98" text-anchor="middle" stroke="none" fill="#abd6c9" font-size="13">开始记录后，这里会显示轨迹</text></g>
+<path id="routeLine" d="" stroke="#9ef5cd" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<circle id="dot" cx="153" cy="71" r="0" stroke="#fff" stroke-width="2" fill="#17b48b"/>
+</svg>
+<div class="stats"><div><span>时长</span><b id="runTime">00:00</b></div><div><span>配速 / 公里</span><b id="runPace">—</b></div><div><span>轨迹点</span><b id="runCount">0</b></div></div>
+</div>
+<p id="runHint">请在室外开启精确定位，移动后自动累计里程。</p>
+<a id="go" role="button" href="https://offline.invalid/run">开始记录</a>
+<div id="records"><div class="line"><h2>本机记录</h2><span id="summary">累计 0.000 公里</span></div><div id="links">暂无记录</div></div>
+<p id="trackNote">仅本机保存 · 不同步至运动世界</p>
+</section>
+<section id="demo" hidden>
+<div class="board">
+<div class="line"><span>模拟里程</span><b id="demoBadge">演示数据</b></div>
+<div id="demoDisplay"><strong id="demoKm">0.000</strong>公里</div>
+<progress id="demoProgress" aria-label="演示进度" max="1" value="0"></progress>
+<div class="line sub"><span id="demoStatus">待演示</span><span id="demoTarget">目标 3.000 公里</span></div>
+</div>
+<div class="demoForm">
+<label class="line">目标里程（公里）<input id="demoValue" type="text" inputmode="decimal" maxlength="8" value="3" autocomplete="off"></label>
+<div class="choices"><button>1 km</button><button>3 km</button><button>5 km</button><button>10 km</button></div>
+<label class="line">自动增长用时<select id="demoSeconds"><option value="5">5 秒</option><option value="10" selected>10 秒</option><option value="30">30 秒</option><option value="60">1 分钟</option></select></label>
+<div id="demoError" role="alert"></div>
+</div>
+<div id="demoButtons"><button id="demoNow">直接显示</button><button id="demoPlay">自动增长</button></div>
+<button id="demoReset">清零</button>
+<p id="demoNote">此页只演示数字变化，不调用 GPS，不计入运动记录，也不会上传或导出。</p>
+</section>
+<section id="filter" hidden>
+<div class="line"><h2>运动世界 · 广告过滤</h2><span id="dnsState">检查中</span></div>
+<div id="counts" hidden></div>
+<p id="hint">仅过滤运动世界的广告域名。</p>
+<a href="https://offline.invalid/toggle" id="toggle" aria-disabled="true" role="button">开启过滤</a>
+<small>62 条内置规则　·　<a href="https://github.com/xyj19/ydsjxy-adblock">GitHub 规则来源 ↗</a></small>
+</section>
+<section id="analysis" hidden><section id="hero">
+<svg viewBox="0 0 180 110" fill="none" stroke="#398075" stroke-width="1.1"><defs><path id="contour" d="M46 87 C25 71 54 62 81 62 S104 22 132 30 S130 78 106 79 S71 105 46 87Z"/></defs>
+<g transform="translate(95 60)"><g transform="scale(1.85) translate(-95 -60)"><use href="#contour"/></g><g transform="scale(1.5) translate(-95 -60)"><use href="#contour"/></g><g transform="scale(1.2) translate(-95 -60)"><use href="#contour"/></g><use href="#contour" x="-95" y="-60"/><g transform="scale(.77) translate(-95 -60)"><use href="#contour"/></g></g></svg>
+<div id="name">内置样本 · CDATA</div>
+<div><b id="km">—</b>公里</div>
+<div class="stats"><div><span>时长</span><b id="duration">—</b></div><div><span>配速 / 公里</span><b id="pace">—</b></div><div><span>轨迹点</span><b id="count">—</b></div></div>
+</section>
+<button id="open" disabled>选择 GPX 文件</button><input hidden type="file" id="file">
+<div id="message" role="status">正在启动本地解析器…</div>
+<section id="report">
+<div class="line"><h2>内置样本对照</h2><span id="status">核对中</span></div>
+<table><thead><tr><th>时间格式</th><th>距离 (米)</th><th>时长 (秒)</th></tr></thead><tbody id="rows"></tbody></table>
+<p id="result" role="status"></p>
+</section>
+<footer>仅在本机读取 · 最大 8 MB<button id="again" disabled>重新核对样本</button></footer></section>
+</main>
+<script>
+const $=id=>document.getElementById(id), decode=s=>Uint8Array.from(atob(s), c=>c.charCodeAt(0));
+for(const button of document.querySelectorAll('nav button')){
+ button.onclick=()=>{
+  for(const b of document.querySelectorAll('nav button')){
+   b.classList.toggle('selected',b===button);
+   $(b.dataset.page).hidden=b!==button;
+  }
+ };
+}
+(()=>{
+ const presets=Array.from(document.querySelectorAll('#demo .choices button'));
+ const value=$('demoValue'),seconds=$('demoSeconds'),play=$('demoPlay');
+ let goal=0,elapsed=0,start=0,state='idle',frame=0;
+ const duration=()=>Number(seconds.value)*1000;
+ function draw(){
+  const ratio=Math.min(1,elapsed/duration());
+  $('demoKm').textContent=(Math.round(goal*ratio)/1000).toFixed(3);
+  $('demoProgress').value=ratio;
+  $('demoTarget').textContent=goal?'目标 '+(goal/1000).toFixed(3)+' 公里':'目标未设置';
+  $('demoStatus').textContent={idle:'待演示',playing:'增长中',paused:'已暂停',done:'演示完成'}[state]+' · '+Math.floor(ratio*100)+'%';
+  play.textContent={idle:'自动增长',playing:'暂停',paused:'继续',done:'重新演示'}[state];
+ }
+ function stop(){cancelAnimationFrame(frame);frame=0;}
+ function reset(){
+  stop();elapsed=0;state='idle';
+  const s=value.value.trim().replace(',','.');
+  const n=/^(?:\d{1,3}(?:\.\d{1,3})?|\.\d{1,3})$/.test(s)?Math.round(Number(s)*1000):0;
+  goal=n>0 && n<=999999?n:0;
+  $('demoError').textContent=goal?'':'请输入 0.001 至 999.999 公里，最多三位小数。';
+  play.disabled=$('demoNow').disabled=!goal;
+  for(const b of presets)b.setAttribute('aria-pressed',String(parseInt(b.textContent)*1000===goal));
+  draw();
+ }
+ function tick(){
+  if(state!=='playing')return;
+  elapsed=Math.min(duration(),performance.now()-start);
+  if(elapsed>=duration())state='done';
+  else frame=requestAnimationFrame(tick);
+  draw();
+ }
+ function pause(){
+  if(state!=='playing')return;
+  stop();elapsed=Math.min(duration(),performance.now()-start);
+  state=elapsed>=duration()?'done':'paused';draw();
+ }
+ play.onclick=()=>{
+  if(!goal)return;
+  if(state==='playing'){pause();return;}
+  if(state==='done')elapsed=0;
+  state='playing';start=performance.now()-elapsed;tick();
+ };
+ $('demoNow').onclick=()=>{if(goal){stop();elapsed=duration();state='done';draw();}};
+ for(const b of presets)b.onclick=()=>{value.value=String(parseInt(b.textContent));reset();};
+ $('demoReset').onclick=reset;value.oninput=reset;seconds.onchange=reset;
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
+ for(const b of document.querySelectorAll('nav button')){
+   if(b.dataset.page!=='demo')b.addEventListener('click',pause);
+ }
+ reset();
+})();
+
+let run={};
+function trace(points){
+ $('noRoute').style.display=points.length?'none':'';
+ $('dot').setAttribute('r',points.length?5:0);
+ if(!points.length){$('routeLine').setAttribute('d','');return;}
+ let minx=Infinity,miny=Infinity,maxx=-Infinity,maxy=-Infinity;
+ for(const [x,y] of points){
+  minx=Math.min(minx,x);maxx=Math.max(maxx,x);miny=Math.min(miny,y);maxy=Math.max(maxy,y);
+ }
+ const s=Math.min(280/Math.max(1,maxx-minx),118/Math.max(1,maxy-miny));
+ let px,py;
+ const parts=points.map(([x,y,gap],i)=>{
+   px=153+s*(x-(minx+maxx)/2);py=71-s*(y-(miny+maxy)/2);
+   return (!i||gap?'M':'L')+px.toFixed(1)+' '+py.toFixed(1);
+ });
+ $('routeLine').setAttribute('d',parts.join(''));
+ $('dot').setAttribute('cx',px);$('dot').setAttribute('cy',py);
+}
+window.renderRun=(data,on,ms,note)=>{
+ if(data){
+  run=data;
+  trace(run.line);
+  $('summary').textContent=run.count+' 次 · 共 '+(run.total/1000).toFixed(3)+' 公里';
+  const box=$('links');
+  box.textContent=on?'结束记录后可回看轨迹':run.count?(run.count>30?'显示最近 30 次':''):'暂无记录，首次定位成功后自动保存。';
+  if(!on)for(const r of run.history){
+   const row=document.createElement('div');
+   for(const key of ['select','delete']){
+    const a=document.createElement('a');
+    a.href='https://offline.invalid/'+key+'/'+r[0];
+    a.textContent=key==='select'?r[1]+'　'+(r[3]/1000).toFixed(3)+' km　'+time(r[2]/1000):'删除';
+    row.append(a);
+   }
+   box.append(row);
+  }
+ }
+ const current=run.current||[0,'',0,0,0],seconds=(on?ms:current[2])/1000,m=current[3];
+ $('runTitle').textContent=on||!current[0]?'本次距离':current[1]+' · 已保存';
+ $('recState').textContent=on?(current[4]?'● 记录中':'◎ 定位中'):current[0]?'轨迹回看':'准备就绪';
+ $('guide').textContent=on?'等待第一个 GPS 轨迹点':'开始记录后，这里会显示轨迹';
+ $('runKm').textContent=(m/1000).toFixed(3);
+ $('runTime').textContent=time(seconds);
+ $('runPace').textContent=m>0?time(seconds*1000/m):'—';
+ $('runCount').textContent=current[4];
+ $('go').classList.toggle('end',on);
+ $('go').textContent=on?'结束并保存':'开始记录';
+ $('runHint').textContent=note||'请在室外开启精确定位，移动后自动累计里程。';
+};
+let engine;
+window.updateDNS=(on,blocked,passed,msg)=>{
+ $('dnsState').textContent=on?'已开启':'已关闭';
+ $('dnsState').className=on?'on':'';
+ $('toggle').textContent=on?'关闭过滤':'开启过滤';
+ $('toggle').setAttribute('aria-disabled',String(!on && /未检测到|Android 10/.test(msg)));
+ $('counts').hidden=!on;
+ $('counts').textContent='本次拦截 '+blocked+' 次　·　放行 '+passed+' 次';
+ $('hint').textContent=msg || (on?'仅处理运动世界的系统 DNS，不读取网页内容。':'使用本地 VPN，仅处理运动世界的系统 DNS。');
+};
+$('toggle').onclick=e=>{if($('toggle').getAttribute('aria-disabled')==='true')e.preventDefault();};
+function read(bytes) {
+ const p=engine.reserve_input(bytes.length);
+ if (!p) throw Error("文件为空或超过 8 MB。");
+ new Uint8Array(engine.memory.buffer,p,bytes.length).set(bytes);
+ const r=engine.inspect_gpx();
+ if (!r) throw Error("无法解析。请使用至少含两个轨迹点的 UTF-8 GPX 文件。");
+ return Array.from(new Float64Array(engine.memory.buffer,r,5));
+}
+function time(s) {
+ if(s<0)return '—';
+ s=Math.round(s);const f=n=>String(n).padStart(2,'0');
+ return (s>=3600?Math.floor(s/3600)+':':'')+f(Math.floor(s/60)%60)+':'+f(s%60);
+}
+function message(t,bad=false){$('message').textContent=t;$('message').className=bad?'err':'';}
+function show(name,r) {
+ $('name').textContent=name;$('km').textContent=(r[0]/1000).toFixed(3);
+ $('duration').textContent=time(r[1]);$('pace').textContent=time(r[2]*60);$('count').textContent=r[3];
+ message(r[1]<0?'时间缺失、重复或倒退，仅显示距离。':r[0]===0?'距离为零，无法计算配速。':r[4]+' 段轨迹 · '+r[0].toFixed(2)+' 米 · '+r[1].toFixed(2)+' 秒',r[1]<0);
+}
+function test() {
+ const data=[read(decode('@@PLAIN@@')),read(decode('@@CDATA@@'))];
+ $('rows').textContent='';
+ data.forEach((r,i)=>{const row=$('rows').insertRow();for (const v of [i?'CDATA':'普通文本',r[0].toFixed(2),r[1]<0?'—':r[1].toFixed(2)])row.insertCell().textContent=v;});
+ const ok=data[0].every((x,i)=>x===data[1][i])&&Math.abs(data[0][0]-1111.9493)<0.001&&data[0][1]===60&&Math.abs(data[0][2]-0.899322)<0.00001;
+ $('status').textContent=ok?'2 / 2 通过':'核对未通过';
+ $('result').className=ok?'':'err';
+ $('result').textContent=ok?'两种格式的距离、时长和配速一致。':'样本结果与基准不一致。';
+ show('内置样本 · CDATA',data[1]);
+}
+$('open').onclick=()=>$('file').click();$('again').onclick=test;
+$('file').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ e.target.value='';$('open').disabled=$('again').disabled=true;
+ try{
+ if(file.size>8388608)throw Error('文件超过 8 MB。');
+ const bytes=new Uint8Array(await file.arrayBuffer());
+ show(file.name,read(bytes));
+ }catch(err){$('name').textContent=file.name;for(const k of ['km','duration','pace','count'])$(k).textContent='—';message(err.message||'无法读取文件。',true);}
+ finally{$('open').disabled=$('again').disabled=false;}
+};
+(async()=>{try{
+ const mod=await WebAssembly.instantiate(decode('@@WASM@@'),{});
+ engine=mod.instance.exports;test();
+ $('open').disabled=$('again').disabled=false;
+}catch(err){message('请检查系统 WebView 版本。 '+err.message,true);}})();
+</script></body></html>

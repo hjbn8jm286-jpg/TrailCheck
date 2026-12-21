@@ -1,0 +1,17 @@
+PASS plain
+PASS CDATA
+PASS mixed text
+PASS missing timestamps
+PASS bad coordinate
+PASS segment boundary
+PASS first point
+PASS drift
+PASS stationary
+PASS poor accuracy
+PASS movement
+PASS stale fixes
+PASS jump
+PASS loss of signal
+PASS resume
+PASS save and reload
+16 checks passed
